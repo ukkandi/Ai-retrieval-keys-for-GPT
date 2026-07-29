@@ -11,25 +11,36 @@ class Memory:
     #adding all the messages into one big pile 
     def add_text(self, role, text):
         self.raw_conversation.append({"role": role, "text": text})
+        return self.raw_conversation
+
+    def package4chunking (self, raw_conversation):
+        all_chunks = []
+
+        for raw_memory in raw_conversation:
+            chunks = self.deterministic_chunking(raw_memory["role"], raw_memory["text"])
+
+            all_chunks.extend(chunks)
+
+        return all_chunks
 
     def deterministic_chunking(self, role, text):
-            #spliting at periods to make a list of sentences
-            chunks = text.split('.')
-            #chunks without white spaces
-            cleaned_chunks = []
-
+        # spliting at periods to make a list of sentences
+        chunks = text.split('.')
+        #chunks without white spaces
+        cleaned_chunks = []
+    
             #traversing thru chunks to find whitespace
-            for chunk in chunks:
-              cleaned_chunk = chunk.strip()
+        for chunk in chunks:
+            cleaned_chunk = chunk.strip()
 
               #if cleaned chunk is not empty, add the chunk to the cleaned_chunks list
-              if cleaned_chunk !='':
-                  cleaned_chunks.append({
-                      'role' : role,
-                      'text' : cleaned_chunk
-                  })
+            if cleaned_chunk !='':
+                cleaned_chunks.append({
+                    'role' : role,
+                    'text' : cleaned_chunk
+                })
 
-            return cleaned_chunks
+        return cleaned_chunks
 
     def categorize_chunks(self, cleaned_chunks):
         categorized_memories = []
@@ -91,31 +102,27 @@ class Memory:
 
                         Return exactly this JSON structure:
 
-                        {
+                        {{
                             "memories": [
-                                {
+                                {{
                                     "category": "Identity",
                                     "importance": 8,
                                     "extracted_memory": "User's name is Uday"
-                                }
+                                }}
                             ]
-                        }
+                        }}
 
                         If there are no memories, return:
 
-                        {
+                        {{
                             "memories": []
-                        }
+                        }}
 
             '''
 
             response = ollama.chat(
                 model = "llama3.2",
-                messages=[{'role':'user',
-                            "content": prompt
-                           }
-                ]
-                format="json"
+                messages=[{'role':'user', "content": prompt}], format="json"
             )
 
             #this is still text
@@ -124,18 +131,25 @@ class Memory:
             #convert the json text into a python dictionary
             data = json.loads(json_text)
 
-            #add each memory dictionary to the list
+            # add each memory dictionary to the list
             categorized_memories.extend(data.get("memories", []))
+
+        return categorized_memories
 
     def filter_memories(self, categorized_memories):
         for memory in categorized_memories:
-            if "importance" < 3:
+            importance = int(memory.get("importance", 0))
+            category = memory.get("category", "Ignore")
+
+            if importance < 3:
                 continue
-            if "category" == "Ignore":
+            if category.lower() == "ignore":
                 continue
 
             else:
                 self.extracted_memories.append(memory)
+
+        return self.extracted_memories
                     
 
 #==========================Test code=============================
