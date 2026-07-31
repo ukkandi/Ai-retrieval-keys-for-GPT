@@ -151,15 +151,3 @@ class Memory:
 
         return self.extracted_memories
                     
-
-#==========================Test code=============================
-
-memory = Memory()
-
-sample_history = [ 
-    {"role": "user", "text": "My name is Uday and I prefer short answers."},
-    {"role": "user", "text": "I am building a memory system for an AI project."} 
-    ]
-
-for message in sample_history:
-    print(memory.deterministic_chunking(message["role"], message["text"]))
